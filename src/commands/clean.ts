@@ -4,7 +4,7 @@ import { pathExists, Logger, loadConfig } from "../common";
 
 export const runClean = async () => {
     Logger.log("checking for local config");
-    if (await pathExists("./ttpgcfg.local.json")) {
+    if ((await pathExists("./ttpgcfg.local.json")) && (await pathExists("./ttpgcfg.project.json"))) {
         Logger.success("Local config found");
         const config = await loadConfig();
         Logger.log("Checking for ttpg symlink");

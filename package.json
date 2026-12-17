@@ -1,6 +1,6 @@
 {
     "name": "ttpg-scripts",
-    "version": "1.7.0",
+    "version": "43.0.0-rc1",
     "description": "",
     "repository": {
         "type": "git",
@@ -16,26 +16,23 @@
     "keywords": [],
     "author": "",
     "license": "UNLICENSE",
-    "packageManager": "pnpm@11.17.0+sha512.cca3cea332ad254bb84145f966d19f4879615210346fc92c79a047f23a0d7b3cca3c3792f0076ba1f1831d277efbcf0a9119b31a9a60eca7fb3d6231f331ef72",
+    "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
     "devDependencies": {
-        "@types/archiver": "^6.0.2",
+        "@types/archiver": "^8.0.0",
         "@types/cross-spawn": "^6.0.6",
-        "@types/klaw-sync": "^6.0.5",
-        "@types/node": "^20.10.6",
-        "@types/uuid": "^9.0.7"
+        "@types/node": "^26.6.12"
     },
     "dependencies": {
-        "@rollup/plugin-commonjs": "^25.0.7",
-        "@rollup/plugin-node-resolve": "^15.2.3",
-        "@rollup/plugin-terser": "^0.4.4",
-        "archiver": "^6.0.1",
-        "chokidar": "^3.5.3",
+        "@rollup/plugin-commonjs": "^29.1.2",
+        "@rollup/plugin-node-resolve": "^16.1.0",
+        "@rollup/plugin-terser": "^1.1.0",
+        "archiver": "^8.0.0",
+        "chokidar": "^6.0.1",
         "colorette": "^2.0.20",
-        "cross-spawn": "^7.0.3",
-        "fast-glob": "^3.3.2",
-        "klaw-sync": "^6.0.0",
-        "rollup": "^4.9.3",
-        "typescript": "^5.3.3",
-        "uuid": "^9.0.1"
+        "cross-spawn": "^8.0.0",
+        "fast-glob": "^3.3.3",
+        "rollup": "^5.0.2",
+        "typescript": "^7.0.2",
+        "uuid": "^14.0.3"
     }
 }

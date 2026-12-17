@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as fs from "fs/promises";
-import * as klawSync from "klaw-sync";
+import * as glob from "fast-glob";
 import { Logger, assertSetup, loadConfig, pathExists, spawnBuilder, spawnTranspiler } from "../common";
 
 export const runBuild = async () => {
@@ -31,13 +31,7 @@ export const runBuild = async () => {
             if (!(await pathExists(dstDir))) {
                 await fs.mkdir(dstDir, { recursive: true });
             }
-            const jsonFilenames = klawSync(dstDir, {
-                filter: (item) => {
-                    return path.extname(item.path) === ".vts";
-                },
-                nodir: true,
-                traverseAll: true,
-            }).map((item) => item.path);
+            const jsonFilenames = await glob.async("**/*.vts", { cwd: dstDir, absolute: true });
             const re = new RegExp(config.project.guid.dev, "g");
             for (const jsonFilename of jsonFilenames) {
                 let data: string = (await fs.readFile(jsonFilename)).toString();

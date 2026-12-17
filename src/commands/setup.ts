@@ -1,4 +1,4 @@
-import path = require("path");
+import * as path from "path";
 import { ASSET_DIRS, Logger, ensureLocalConfig, ensureProjectConfig, loadConfig, pathExists } from "../common";
 import * as fs from "fs/promises";
 

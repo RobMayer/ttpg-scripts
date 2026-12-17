@@ -24,7 +24,7 @@ export type Config = {
         name: string;
         slug: string;
         version: string;
-        transpile: boolean;
+        transpile?: boolean;
         template?: "javascript" | "typescript";
         guid: {
             dev: string;
@@ -53,8 +53,8 @@ const getSuggestedTTPGPath = async (): Promise<string | null> => {
             return path.resolve("C:\\Program Files\\Epic Games\\TabletopPlayground\\TabletopPlayground\\PersistentDownloadDir");
         }
         // microsoft store
-        if (await pathExists(process.env.HOME + "\\TabletopPlayground\\Packages")) {
-            return path.resolve(process.env.HOME + "\\TabletopPlayground\\Packages");
+        if (await pathExists((process.env.USERPROFILE ?? process.env.HOME) + "\\TabletopPlayground\\Packages")) {
+            return path.resolve((process.env.USERPROFILE ?? process.env.HOME) + "\\TabletopPlayground\\Packages");
         }
     }
     return null;
@@ -100,7 +100,8 @@ export const ensureProjectConfig = async () => {
         const projectTitle = await input.question(chalk.whiteBright("What is your packages title?"));
         if (projectTitle) {
             const suggestedSlug = projectTitle.toLowerCase().replace(/\W/g, "-");
-            const projectSlug = await input.question(chalk.whiteBright(`Provide a 'slug' identifier for your project [${chalk.white(suggestedSlug)}]: `));
+            const inputSlug = (await input.question(chalk.whiteBright(`Provide a 'slug' identifier for your project [${chalk.white(suggestedSlug)}]: `))).trim();
+            const projectSlug = inputSlug !== "" ? inputSlug : suggestedSlug;
             const suggestedPrdGuid = guid();
             const inputPrdGuid = (
                 await input.question(chalk.whiteBright(`Provide a production GUID for your package (or 'enter' to use the provided value) [${chalk.white(suggestedPrdGuid)}]: `))
@@ -147,7 +148,7 @@ export const ensureProjectConfig = async () => {
 
 export const assertSetup = async (): Promise<void> => {
     if (!(await pathExists("./ttpgcfg.local.json"))) {
-        Logger.error("workspace is not set up, run 'yarn setup'");
+        Logger.error("workspace is not set up, run 'ttpg-scripts setup'");
         throw Error("Not set up");
     }
 };
@@ -171,11 +172,11 @@ export const loadConfig = async (): Promise<Config> => {
             ...project,
         };
     }
-    if (project.template && !("transpiler" in project)) {
+    if (project.template && !("transpile" in project)) {
         project.transpile = project.template === "typescript";
         const { template, ...newProject } = project;
         project = newProject;
-        await fs.writeFile(path.resolve("./ttpgcfg.project.json"), JSON.stringify(project), "utf-8");
+        await fs.writeFile(path.resolve("./ttpgcfg.project.json"), JSON.stringify(project, null, 2), "utf-8");
     }
 
     return {
@@ -188,27 +189,35 @@ export const Logger = {
     log: (...messages: string[]) => console.log(chalk.white(messages.join(" "))),
     notice: (...messages: string[]) => console.log(chalk.blueBright(messages.join(" "))),
     error: (...messages: string[]) => console.error(chalk.redBright(messages.join(" "))),
-    success: (...messages: string[]) => console.error(chalk.greenBright(messages.join(" "))),
-    warning: (...messages: string[]) => console.error(chalk.yellowBright(messages.join(" "))),
+    success: (...messages: string[]) => console.log(chalk.greenBright(messages.join(" "))),
+    warning: (...messages: string[]) => console.log(chalk.yellowBright(messages.join(" "))),
     welcome: () => console.log(chalk.cyanBright(chalk.underline("Good Morning, Captain!"))),
     complete: () => console.log(chalk.cyanBright(chalk.underline("Good Hunting!"))),
 };
 
 export const guid = () => uuid().replace(/-/g, "").toUpperCase();
 
-export const spawnBuilder = (target: string) => {
-    return new Promise((resolve, reject) => {
-        const child = spawn("yarn", ["install", "--modules-folder", target, "--prod", "--ignore-optional"], { stdio: "inherit", cwd: process.cwd() });
-        child.on("close", (code: number) => (code === 0 ? resolve(0) : undefined));
-        child.on("error", (e) => reject(e));
-    });
+export const spawnBuilder = async (target: string) => {
+    const prefix = path.resolve(path.dirname(target));
+    await fs.mkdir(prefix, { recursive: true });
+    await fs.copyFile(path.resolve("./package.json"), path.join(prefix, "package.json"));
+    try {
+        await new Promise<void>((resolve, reject) => {
+            const child = spawn("npm", ["install", "--omit=dev", "--omit=optional", "--prefix", prefix], { stdio: "inherit" });
+            child.on("close", (code: number) => (code === 0 ? resolve() : reject(new Error(`npm exited with code ${code}`))));
+            child.on("error", reject);
+        });
+    } finally {
+        await fs.rm(path.join(prefix, "package.json"), { force: true });
+        await fs.rm(path.join(prefix, "package-lock.json"), { force: true });
+    }
 };
 
 export const spawnTranspiler = (target: string) => {
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
         const child = spawn("tsc", ["--outDir", target], { stdio: "inherit", env: process.env });
-        child.on("close", (code: number) => (code === 0 ? resolve(0) : undefined));
-        child.on("error", (e) => reject(e));
+        child.on("close", (code: number) => (code === 0 ? resolve() : reject(new Error(`tsc exited with code ${code}`))));
+        child.on("error", reject);
     });
 };
 
@@ -224,9 +233,9 @@ export const spawnTranspilingWatcher = (source: string, dest: string, transpile:
         return new Promise((resolve, reject) => {
             Logger.success("watching files");
             const watcher = chokidar.watch("./**", { cwd: "./src", ignored: /(^|[/\\])\../ });
-            const doCopy = (path: string) => {
-                Logger.notice(path);
-                fs.cp(`./src/${path}`, `${dest}/${path}`, { recursive: true }).catch((e) => {
+            const doCopy = (filePath: string) => {
+                Logger.notice(filePath);
+                fs.cp(`./src/${filePath}`, `${dest}/${filePath}`, { recursive: true }).catch((e) => {
                     //console.error(e);
                 });
             };

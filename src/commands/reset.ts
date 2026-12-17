@@ -4,7 +4,7 @@ import { pathExists, Logger, loadConfig, ensureLocalConfig } from "../common";
 
 export const runReset = async () => {
     Logger.log("checking for local config");
-    if (await pathExists("./ttpgcfg.local.json")) {
+    if ((await pathExists("./ttpgcfg.local.json")) && (await pathExists("./ttpgcfg.project.json"))) {
         Logger.success("Local config found");
         const config = await loadConfig();
         Logger.log("Checking for ttpg symlink");
@@ -20,7 +20,12 @@ export const runReset = async () => {
         } else {
             Logger.success("No symlink found");
         }
-        await fs.rm(path.resolve("./ttpgcfg.local.json"));
+        try {
+            await fs.rm(path.resolve("./ttpgcfg.local.json"));
+        } catch (e) {
+            Logger.error("Could not remove local config");
+            throw e;
+        }
     } else {
         Logger.warning("No local config found. You might have a stray symlink in your ttpg folder");
     }
